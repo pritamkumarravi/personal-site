@@ -7,6 +7,7 @@ stack: [Python]
 status: stable
 priority: 3
 featured: true
+short: A tiny autograd engine you can read in one sitting.
 ---
 
 ## overview

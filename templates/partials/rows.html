@@ -1,0 +1,54 @@
+{# One list style for writing and projects, on the homepage and index pages. #}
+{% macro post_rows(posts, short=false) %}
+<ol class="index">
+  {% for post in posts %}
+  <li class="index-row">
+    <time class="index-date" datetime="{{ post.date }}">{{ post.date | fmt_month }}</time>
+    <div class="index-main">
+      <h3 class="index-title"><a href="{{ post.url }}">{{ post.title }}</a></h3>
+      <p class="index-note">{{ (post.meta.get("short") if short) or post.summary }}</p>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro project_rows(projects, short=false) %}
+<ol class="index">
+  {% for p in projects %}
+  {% set result = p.meta.get("homepage_result") %}
+  <li class="index-row">
+    <span class="index-date">{% if loop.first or projects[loop.index0 - 1].year != p.year %}{{ p.year }}{% else %}<span class="visually-hidden">{{ p.year }}</span>{% endif %}</span>
+    <div class="index-main">
+      <div class="index-text">
+        <h3 class="index-title"><a href="{{ p.url }}">{{ p.title }}</a></h3>
+        <p class="index-note">{{ (p.meta.get("short") if short) or p.tagline }}</p>
+      </div>
+      {% if p.repo or result %}
+      <p class="index-links">
+        {% if p.repo %}<a href="{{ p.repo }}" aria-label="{{ p.title }} code">Code</a>{% endif %}
+        {% if result %}<a href="{{ result.source }}" aria-label="{{ p.title }} data">Data</a>{% endif %}
+      </p>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{# The writing archive: exact dates, and the whole row is the link. #}
+{% macro post_index(posts) %}
+<ol class="archive">
+  {% for post in posts %}
+  <li>
+    <a class="archive-link" href="{{ post.url }}">
+      <time class="archive-date" datetime="{{ post.date }}">{{ post.date | fmt_date }}</time>
+      <div>
+        <h2 class="archive-title">{{ post.title }}</h2>
+        <p class="archive-note">{% if post.authors | length > 1 %}{{ post.authors | join(", ") }}{% else %}{{ post.meta.get("short") or post.summary }}{% endif %}</p>
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}

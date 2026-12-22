@@ -4,6 +4,7 @@ date: 2026-10-21
 category: gpu
 tags: [gpu, inference, performance]
 summary: One token out, an entire system in. Tracing a single autoregressive decode step from the scheduler's queue to a sampled logit — and finding out where the time actually goes.
+short: Where the time goes between one token and the next.
 ---
 
 From the outside, inference looks like a sentence appearing on a screen. From
@@ -15,24 +16,15 @@ step contains.
 
 ## the shape of the loop
 
-```
-        ┌─────────────────────────────────────────────┐
-        │  scheduler: pick the batch for this step    │
-        └──────────────────────┬──────────────────────┘
-                               ▼
-        ┌─────────────────────────────────────────────┐
-        │  gather last-token embeddings + KV pages    │
-        └──────────────────────┬──────────────────────┘
-                               ▼
-        ┌─────────────────────────────────────────────┐
-        │  transformer layers: attention + MLP        │
-        │    (weights streamed from HBM each step)    │
-        └──────────────────────┬──────────────────────┘
-                               ▼
-        ┌─────────────────────────────────────────────┐
-        │  append new K/V → sample → detokenize       │
-        └─────────────────────────────────────────────┘
-```
+<figure class="figure wide">
+<ol class="flow">
+<li><b>Schedule</b>Pick the batch for this step</li>
+<li><b>Gather</b>Last-token embeddings and KV pages</li>
+<li class="is-key"><b>Run the layers</b>Attention and MLP, with weights streamed from HBM each step</li>
+<li><b>Append and sample</b>Store the new K/V, sample a token, detokenize</li>
+</ol>
+<figcaption>One decode step. At small batch sizes most of the time goes to the marked stage. The sampled token starts the next step.</figcaption>
+</figure>
 
 The defining constraint: **one token per sequence per step**. Every request
 in the batch advances together, so the step's cost is shared — which is why
@@ -75,6 +67,4 @@ or on cache? Is the scheduler admitting prefills at moments that wreck the
 step time? None of these are answerable from the outside — which is the
 running argument of this site: build the small version, then read the big one.
 
-The natural continuation is the [KV cache note](/writing/the-kv-cache-is-an-allocator/)
-and the [Mini-SGLang notes](/projects/mini-sglang/), where the loop above
-exists in runnable miniature.
+The natural continuation is the [KV cache note](/writing/the-kv-cache-is-an-allocator/).

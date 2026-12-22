@@ -5,66 +5,78 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% set title = site.seo_title if page.id == "home" else page.title ~ " — " ~ site.name %}
   {% set description = page.description or site.description %}
+  {% set cover = post.cover if page.id == "article" else none %}
+  {% set share_image = site.url ~ (cover or "/assets/branding/og-homepage-v3.png") %}
   <title>{{ title }}</title>
   <meta name="description" content="{{ description }}">
   <meta name="robots" content="{{ page.robots }}">
   {% if page.id != "404" %}
   <link rel="canonical" href="{{ site.url }}{{ page.path }}">
   {% endif %}
-  <meta name="theme-color" content="#101014">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11141b" media="(prefers-color-scheme: dark)">
+  <script>{{ theme_script | safe }}</script>
 
   <meta property="og:type" content="{{ 'article' if page.id == 'article' else 'website' }}">
-  <meta property="og:site_name" content="{{ site.title }}">
-  <meta property="og:title" content="{{ title }}">
+  <meta property="og:site_name" content="{{ site.name }}">
+  <meta property="og:title" content="{{ page.title if page.id == 'article' else title }}">
   <meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ site.url }}{{ page.path }}">
-  <meta property="og:image" content="{{ site.url }}/assets/branding/og-homepage-v2.png">
+  <meta property="og:image" content="{{ share_image }}">
+  {% if not cover %}
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:alt" content="Pritam Ravi’s homepage introduction beside an ASCII portrait of Shanks.">
-  <meta name="twitter:image:alt" content="Pritam Ravi’s homepage introduction beside an ASCII portrait of Shanks.">
+  {% endif %}
+  <meta property="og:image:alt" content="{{ site.name }}">
+  {% if page.id == "article" and post.date %}
+  <meta property="article:published_time" content="{{ post.date }}">
+  {% for author in post.authors %}<meta property="article:author" content="{{ author }}">
+  {% endfor %}
+  {% endif %}
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:title" content="{{ page.title if page.id == 'article' else title }}">
   <meta name="twitter:description" content="{{ description }}">
-  <meta name="twitter:image" content="{{ site.url }}/assets/branding/og-homepage-v2.png">
+  <meta name="twitter:image" content="{{ share_image }}">
+  <meta name="twitter:image:alt" content="{{ site.name }}">
 
-  <link rel="alternate" type="application/rss+xml" title="{{ site.title }} — RSS" href="{{ site.url }}/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="{{ site.name }}" href="{{ site.url }}/feed.xml">
   <link rel="icon" href="/assets/branding/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icons/favicon-32x32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="/assets/icons/site.webmanifest">
 
-  <link rel="preload" href="/assets/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ stylesheet_url }}">
+  <link rel="preload" href="/assets/fonts/SourceSerif4-Roman.woff2" as="font" type="font/woff2" crossorigin>
   {% if has_code %}
-  <link rel="stylesheet" href="/css/pygments.css">
+  <link rel="preload" href="/assets/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  {% endif %}
+  <link rel="stylesheet" href="{{ stylesheet_url }}">
+  {% if has_math %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+          onload="renderMathInElement(document.querySelector('.prose'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
+  {% endif %}
+  {% if page.id == "home" %}
+  <script src="{{ policy_script_url }}" defer></script>
   {% endif %}
   {% if page.id == "home" and site.spotify.enabled and site.spotify.worker %}
   <script src="{{ spotify_script_url }}" defer></script>
   {% endif %}
-  {% if page.id == "article" or has_code %}
   <script src="{{ main_script_url }}" defer></script>
-  {% endif %}
 </head>
 <body class="pg-{{ page.id }}">
-<a class="skip-link" href="#main">skip to content</a>
-{% if page.id == "article" %}<div class="progress" aria-hidden="true"><span class="progress-bar" id="progress-bar"></span></div>{% endif %}
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header">
-  <div class="shell header-row">
-    <p class="brand">
-      <a class="wordmark" href="/">pr<span class="wordmark-l">λ</span>tam</a>
-      <span class="brand-name">{{ site.name | lower }}</span>
-    </p>
-    <nav class="site-nav" id="site-nav" aria-label="primary">
-      <ul>
-        {% for id, href in nav %}
-        <li><a href="{{ href }}"{% if page.path == href %} aria-current="page"{% elif page.path.startswith(href) %} class="is-active"{% endif %}>{{ id }}</a></li>
-        {% endfor %}
-        <li><a href="/feed.xml">rss</a></li>
-      </ul>
+  <div class="{{ 'frame' if page.id in ('article', 'project') else 'column' }} header-row">
+    <a class="site-name" href="/"{% if page.path == "/" %} aria-current="page"{% endif %}>{{ site.name }}</a>
+    <nav class="site-nav" aria-label="Primary">
+      {% for label, href in nav %}
+      <a href="{{ href }}"{% if page.path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      <button class="theme-toggle" type="button" hidden>Dark</button>
     </nav>
   </div>
 </header>
@@ -74,15 +86,9 @@
 </main>
 
 <footer class="site-footer">
-  <div class="shell footer-row">
-    <ul class="footer-links" aria-label="elsewhere">
-      <li><a href="{{ site.social.github }}">GitHub</a></li>
-      <li><a href="{{ site.social.x }}">X</a></li>
-      <li><a href="{{ site.social.linkedin }}">LinkedIn</a></li>
-      <li><a href="mailto:{{ site.email }}">Email</a></li>
-      <li><a href="/feed.xml">RSS</a></li>
-    </ul>
-    <p class="footer-copy">© {{ now.year }} {{ site.name }}</p>
+  <div class="column">
+    <p>I like talking with curious people about research and unusual ideas. Write to me by <a href="mailto:{{ site.email }}">email</a>, or find me on <a href="{{ site.social.x }}">X</a> and <a href="{{ site.social.linkedin }}">LinkedIn</a>. There is more <a href="/about/">about me</a>, and code on <a href="{{ site.social.github }}">GitHub</a>.</p>
+    {% if page.id == "home" %}{% include "partials/spotify.html" %}{% endif %}
   </div>
 </footer>
 </body>

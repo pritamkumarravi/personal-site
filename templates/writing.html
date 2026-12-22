@@ -1,30 +1,13 @@
 {% extends "base.html" %}
+{% from "partials/rows.html" import post_index %}
 
 {% block content %}
-<section class="page-head shell">
-  <p class="crumb"><a href="/" aria-label="home">~</a> / writing</p>
-  <h1 class="page-title">writing</h1>
-  <p class="page-sub">Notes from taking systems apart — first-principles explanations, benchmarks, and lessons from rebuilding things by hand. Subscribe via <a href="/feed.xml">RSS</a>.</p>
-</section>
+<div class="column">
+  <header class="page-head">
+    <h1 class="page-title">Writing</h1>
+    <p class="page-sub">Essays on language models and the systems around them, written while learning in public.</p>
+  </header>
 
-<div class="shell archive">
-  {% for year, year_posts in by_year %}
-  <section class="archive-year">
-    <h2 class="archive-year-label">{{ year }}</h2>
-    <ul class="entry-list">
-      {% for post in year_posts %}
-      <li>
-        <a class="entry-link" href="{{ post.url }}">
-          <span class="entry-title">{{ post.title }}</span>
-          <span class="entry-desc">
-            {% if post.date %}<time datetime="{{ post.date }}">{{ post.date | fmt_date }}</time> · {% endif %}
-            {{ post.category | default("note") | lower }} · {{ post.read_minutes }} min
-          </span>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endfor %}
+  {{ post_index(posts) }}
 </div>
 {% endblock %}

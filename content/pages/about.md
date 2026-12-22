@@ -2,38 +2,27 @@
 title: About
 template: about.html
 url: /about/
-description: About Pritam Ravi — technical interests, current focus, and a first-principles approach to learning and building.
+description: About Pritam Ravi — post-training and reinforcement learning for language models, ML infra second, and looking for an internship on hard, high-impact problems.
 ---
 
 hey, I'm pritam.
 
-I care about the machinery underneath modern ML — the serving stacks, schedulers,
-kernels and memory systems between a model and a request. Frameworks are easy to
-use and hard to see into; most of what I do is an attempt to see into them.
+I work on post-training and reinforcement learning for language models. ML infra
+is my second subject.
+
+I want to work on hard, high-impact problems, and I'm looking for an internship
+where I can. If that sounds like your team, [write to me](mailto:pritamkumarravi38@gmail.com).
 
 ## technical interests
 
-- **Inference engineering** — serving systems, scheduling, KV-cache management,
-  continuous batching.
-- **ML systems** — how models, runtimes and hardware interact, and why the fast
-  path is fast.
-- **GPU performance** — memory hierarchies, kernel behaviour, and the arithmetic
-  of making hardware do what the roofline says it can.
-- **Post-training for creative domains** — teaching models to be interesting,
-  not just correct.
+- **Post-training and RL** — my main work, including creative domains: teaching
+  models to be interesting, not just correct.
+- **RL infra** — the systems that RL training runs on.
+- **Deep learning** — in general, beyond language models too.
 
 ## current focus
 
-Right now I'm working through LLM inference and serving systems: reading
-implementations, running my own, and rebuilding simplified versions to test
-whether I actually understand a component or just recognize it. The experiments
-are collected on the [projects page](/projects/).
+Right now I'm working on [piano RL](/projects/piano-rl/).
 
-## how i think
-
-First principles over familiarity: break a system into its fundamental
-components and reason up from there, rather than memorizing how a tool wants
-to be used. When something feels like a black box, I build a small version —
-an autograd engine, a minimal serving loop, a tiny VM — until the design
-choices become obvious. Then I experiment until behaviour is explained,
-not just observed.
+I'm also building my foundations in RL for LLMs. I want to get good at the
+algorithms, and to learn about RL environments and evals.

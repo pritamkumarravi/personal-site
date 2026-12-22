@@ -30,13 +30,11 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from lib.content import Entry, fmt_date, parse_date, parse_frontmatter, reading_time, render_markdown
 
 ROOT = Path(__file__).resolve().parent
+SITE_AUTHOR = "Pritam Ravi"
 OUT = ROOT / "output"
 
-NAV = [
-    ("about", "/about/"),
-    ("projects", "/projects/"),
-    ("writing", "/writing/"),
-]
+NAV = [("Writing", "/writing/"), ("About", "/about/")]
+HOME_POSTS = 6
 
 
 @dataclass
@@ -48,6 +46,26 @@ class Post(Entry):
     @property
     def year(self) -> int:
         return self.date.year if self.date else 1970
+
+    @property
+    def authors(self) -> list[str]:
+        authors = self.meta.get("authors") or [SITE_AUTHOR]
+        return [authors] if isinstance(authors, str) else list(authors)
+
+    @property
+    def updated(self) -> date | None:
+        return parse_date(self.meta.get("updated"))
+
+    @property
+    def cover(self) -> str | None:
+        """A site path like /assets/writing/cover.jpg, shown under the title."""
+        return self.meta.get("cover")
+
+    @property
+    def cite_key(self) -> str:
+        surname = self.authors[0].split()[-1].lower()
+        word = re.sub(r"[^a-z0-9]", "", self.title.split()[0].lower()) or "post"
+        return f"{surname}{self.year}{word}"
 
 
 @dataclass
@@ -64,6 +82,8 @@ class Site:
         self.stylesheet_url = "/css/main.css"
         self.spotify_script_url = "/js/spotify.js"
         self.main_script_url = "/js/main.js"
+        self.policy_script_url = "/js/policy.js"
+        self.theme_script = ""
         self.env = Environment(
             loader=FileSystemLoader(ROOT / "templates"),
             autoescape=select_autoescape(["html", "xml"]),
@@ -72,7 +92,10 @@ class Site:
         )
         self.env.filters.update(
             fmt_date=fmt_date,
+            fmt_month=lambda d: f"{d:%b %Y}" if d else "",
             rfc822=rfc822,
+            cite_author=cite_author,
+            bibtex_authors=lambda names: " and ".join(names),
         )
         self.site: dict = {}
         self.posts: list[Post] = []
@@ -82,7 +105,9 @@ class Site:
     # -- loading ---------------------------------------------------------------
 
     def load_content(self) -> None:
+        global SITE_AUTHOR
         self.site = yaml.safe_load((ROOT / "data" / "site.yaml").read_text(encoding="utf-8"))
+        SITE_AUTHOR = self.site.get("name", SITE_AUTHOR)
         self.posts.clear()
         self.projects.clear()
         self.pages.clear()
@@ -119,6 +144,8 @@ class Site:
             stylesheet_url=self.stylesheet_url,
             spotify_script_url=self.spotify_script_url,
             main_script_url=self.main_script_url,
+            policy_script_url=self.policy_script_url,
+            theme_script=self.theme_script,
             **ctx,
         )
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -131,15 +158,15 @@ class Site:
         self.stylesheet_url = versioned_asset(self.out, "css/main.css")
         self.spotify_script_url = versioned_asset(self.out, "js/spotify.js")
         self.main_script_url = versioned_asset(self.out, "js/main.js")
+        self.policy_script_url = versioned_asset(self.out, "js/policy.js")
+        self.theme_script = (ROOT / "templates" / "partials" / "theme.js").read_text(encoding="utf-8").strip()
 
         featured = [p for p in self.projects if p.meta.get("featured")]
-        by_year: dict[int, list[Post]] = {}
-        for p in self.posts:
-            by_year.setdefault(p.year, []).append(p)
         # homepage
         self.render("index.html", self.out / "index.html",
                     page=page("home", "home"),
-                    featured=featured, recent=self.posts[:3])
+                    featured=featured, recent=self.posts[:HOME_POSTS],
+                    more_writing=len(self.posts) > HOME_POSTS)
 
         # plain pages (about)
         for url, (template, extra) in self.pages.items():
@@ -147,12 +174,12 @@ class Site:
                         page=page(meta_id(url), extra["meta"].get("title", ""),
                                   description=extra["meta"].get("description")),
                         body=extra["body"], meta=extra["meta"],
-                        has_code='class="codehilite"' in extra["body"])
+                        has_code='class="codehilite' in extra["body"])
 
         # projects
         self.render("projects.html", self.out / "projects" / "index.html",
                     page=page("projects", "Projects",
-                              description="Engineering experiments in inference, ML systems, GPU performance and creative tooling — built to understand the internals."),
+                              description="Reimplementations, benchmarks and tools, built to understand systems from the inside."),
                     all_projects=self.projects)
         for i, proj in enumerate(self.projects):
             prev = self.projects[i - 1] if i > 0 else None
@@ -160,20 +187,21 @@ class Site:
             self.render("project.html", self.out / "projects" / proj.slug / "index.html",
                         page=page("project", proj.title, description=proj.tagline),
                         project=proj, prev=prev, next=nxt,
-                        has_code='class="codehilite"' in proj.html)
+                        has_code='class="codehilite' in proj.html)
 
         # writing
         self.render("writing.html", self.out / "writing" / "index.html",
                     page=page("writing", "Writing",
-                              description="Technical notes on inference engines, GPU performance, ML systems and building things from scratch."),
-                    by_year=sorted(by_year.items(), reverse=True))
+                              description="Essays on language models and the systems around them, written while learning in public."),
+                    posts=self.posts)
         for i, post in enumerate(self.posts):
             prev = self.posts[i - 1] if i > 0 else None
             nxt = self.posts[i + 1] if i + 1 < len(self.posts) else None
             self.render("article.html", self.out / "writing" / post.slug / "index.html",
                         page=page("article", post.title, description=post.summary),
                         post=post, prev=prev, next=nxt,
-                        has_code='class="codehilite"' in post.html)
+                        has_code='class="codehilite' in post.html,
+                        has_math=bool(post.meta.get("math")))
 
         # 404 + feeds
         self.render("404.html", self.out / "404.html", page=page("404", "404",
@@ -188,7 +216,6 @@ class Site:
             f"User-agent: *\nAllow: /\n\nSitemap: {self.site['url']}/sitemap.xml\n",
             encoding="utf-8")
 
-        write_pygments_css(self.out)
         print(f"built {sum(1 for _ in self.out.rglob('*.html'))} pages -> {self.out}")
 
 
@@ -220,7 +247,7 @@ def path_for(path: Path) -> str:
 
 def load_entry(f: Path, cls):
     meta, body = parse_frontmatter(f.read_text(encoding="utf-8"))
-    html, toc = render_markdown(body)
+    html, toc = render_markdown(body, math=bool(meta.get("math")))
     return cls(
         slug=meta.get("slug", f.stem),
         meta=meta,
@@ -245,13 +272,10 @@ def rfc822(d: date | None) -> str:
     ) if d else ""
 
 
-def write_pygments_css(out: Path) -> None:
-    from pygments.formatters import HtmlFormatter
-
-    from lib.pygments_style import SiteStyle
-
-    css = HtmlFormatter(style=SiteStyle).get_style_defs(".codehilite")
-    (out / "css" / "pygments.css").write_text(css + "\n", encoding="utf-8")
+def cite_author(name: str) -> str:
+    """'Pritam Ravi' -> 'Ravi, Pritam' for a reference-list citation."""
+    first, _, last = name.rpartition(" ")
+    return f"{last}, {first}" if first else name
 
 
 # -- dev server ------------------------------------------------------------------
@@ -275,6 +299,14 @@ class Rebuilder:
         return changed
 
 
+class PreviewHandler(http.server.SimpleHTTPRequestHandler):
+    """Tell the browser never to reuse a page, so every reload is current."""
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+
 def serve(drafts: bool, port: int) -> None:
     with TemporaryDirectory(prefix="pritamravi-preview-") as directory:
         reb = Rebuilder()
@@ -283,7 +315,7 @@ def serve(drafts: bool, port: int) -> None:
         site.load_content()
         site.build()
 
-        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site.out))
+        handler = functools.partial(PreviewHandler, directory=str(site.out))
         httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
 
         def watch() -> None:

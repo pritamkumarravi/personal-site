@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-head shell">
-  <p class="crumb"><a href="/" aria-label="home">~</a> / about</p>
-  <h1 class="page-title">{{ meta.title }}</h1>
-  {% if meta.subtitle %}<p class="page-sub">{{ meta.subtitle }}</p>{% endif %}
-</section>
-<div class="shell">
-  <article class="prose">
+<div class="column">
+  <header class="page-head">
+    <h1 class="page-title">{{ meta.title }}</h1>
+    {% if meta.subtitle %}<p class="page-sub">{{ meta.subtitle }}</p>{% endif %}
+  </header>
+  <div class="prose">
     {{ body | safe }}
-  </article>
+  </div>
 </div>
 {% endblock %}

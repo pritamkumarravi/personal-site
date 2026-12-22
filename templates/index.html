@@ -1,72 +1,35 @@
 {% extends "base.html" %}
+{% from "partials/rows.html" import post_rows, project_rows %}
 
 {% block content %}
+<div class="column home">
+  <section class="intro" aria-label="Introduction">
+    <h1 class="intro-lede">{{ site.headline | replace("post-training", '<span class="nowrap">post-training</span>') | replace("and learn", "and&nbsp;learn") | safe }}</h1>
+    {% if site.seeking %}<p class="intro-seeking">{{ site.seeking }} <a href="mailto:{{ site.email }}">Write to me</a></p>{% endif %}
 
-<section class="hero shell">
-  <div class="hero-intro">
-    <h1 class="hero-hello">{{ site.hero.hello | safe }}</h1>
-    <p class="hero-copy">{{ site.hero.machinery | safe }}</p>
-    <p class="hero-copy">{{ site.hero.enjoy | safe }}</p>
-    <ul class="social-links" aria-label="elsewhere">
-      <li><a href="{{ site.social.github }}">GitHub</a></li>
-      <li><a href="{{ site.social.x }}">X</a></li>
-      <li><a href="{{ site.social.linkedin }}">LinkedIn</a></li>
-      <li><a href="mailto:{{ site.email }}">Email</a></li>
-    </ul>
-  </div>
+    {% set opening = site.policy | selectattr("first", "defined") | first %}
+    <div class="policy" data-policy="{{ site.policy | tojson | forceescape }}">
+      <div class="rays" aria-hidden="true">{% for _ in range(150) %}<span class="ray"></span>{% endfor %}</div>
+      <p class="policy-line" aria-live="polite">{{ opening.say }}</p>
+      <div class="policy-controls">
+        <button class="text-button" type="button" data-reward="1">More like this</button>
+        <button class="text-button" type="button" data-reward="-1">Less like this</button>
+        <button class="text-button is-quiet" type="button" data-forget hidden>Start over</button>
+      </div>
+      <p class="policy-note">This line is a tiny policy, choosing what to tell you about me. Your answer is its reward.</p>
+    </div>
+    <noscript><style>.rays, .policy-controls, .policy-note { display: none !important; }</style></noscript>
+  </section>
 
-  <figure class="hero-art" role="img"
-          aria-label="ASCII portrait of Shanks of One Piece: hair over one eye, three scars, hand gripping his sword.">
-    {% include "partials/shanks-ascii.html" %}
-    {% include "partials/shanks-ascii-mobile.html" %}
-    <figcaption class="art-meta" aria-hidden="true">// shanks.asc · utf-8</figcaption>
-  </figure>
+  <section class="home-section" aria-labelledby="home-writing">
+    <h2 class="section-title" id="home-writing"><a href="/writing/">Writing</a></h2>
+    {{ post_rows(recent, short=true) }}
+    {% if more_writing %}<p class="index-more"><a href="/writing/">All writing</a></p>{% endif %}
+  </section>
 
-  {% include "partials/spotify.html" %}
-</section>
-
-<section class="section shell">
-  <div class="section-row">
-    <h2 class="section-title" id="selected-projects" tabindex="-1">Selected Projects</h2>
-    <a class="view-all" href="/projects/" aria-label="View all projects">View all →</a>
-  </div>
-  <ul class="entry-list">
-    {% for p in featured %}
-    {% set result = p.meta.get("homepage_result") %}
-    <li{% if result %} class="entry-featured"{% endif %}>
-      <a class="entry-link" href="{{ p.url }}">
-        <span class="entry-title">{{ p.title }}</span>
-        <span class="entry-desc">{{ p.tagline }}</span>
-        {% if result %}
-        <span class="entry-result">
-          <strong>{{ result.metric }}</strong>
-          <span>{{ result.context }}</span>
-        </span>
-        {% endif %}
-      </a>
-      {% if result %}
-      <a class="entry-result-source" href="{{ result.source }}">Benchmark data <span aria-hidden="true">↗</span></a>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-</section>
-
-<section class="section shell">
-  <div class="section-row">
-    <h2 class="section-title">Writing</h2>
-    <a class="view-all" href="/writing/" aria-label="View all writing">View all →</a>
-  </div>
-  <ul class="entry-list">
-    {% for post in recent %}
-    <li>
-      <a class="entry-link" href="{{ post.url }}">
-        <span class="entry-title">{{ post.title }}</span>
-        <span class="entry-desc">{% if post.date %}<time datetime="{{ post.date }}">{{ post.date | fmt_date }}</time> · {% endif %}{{ post.category | default("note") }}</span>
-      </a>
-    </li>
-    {% endfor %}
-  </ul>
-</section>
-
+  <section class="home-section" aria-labelledby="home-projects">
+    <h2 class="section-title" id="home-projects"><a href="/projects/">Projects</a></h2>
+    {{ project_rows(featured, short=true) }}
+  </section>
+</div>
 {% endblock %}

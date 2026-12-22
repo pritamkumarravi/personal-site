@@ -5,14 +5,14 @@ name: Pritam Ravi
 url: https://pritamravi.com        # no trailing slash
 
 # Default title and description for search and sharing.
-seo_title: Pritam Ravi — ML Systems & Inference Engineering
+seo_title: Pritam Ravi — Post-training and RL
 description: >-
-  Pritam Ravi explores inference engineering, ML systems, GPU performance and
-  creative intelligence. Building systems and learning from first principles.
+  Pritam Ravi works on post-training and reinforcement learning for language
+  models, and learns in public. Essays, projects and experiments.
 
 social:
   github: https://github.com/pritamkumarravi
-  x: https://x.com/Pritam_ai
+  x: https://x.com/Pritamstudyai
   linkedin: https://www.linkedin.com/in/pritam-ai/
 email: pritamkumarravi38@gmail.com
 
@@ -21,15 +21,27 @@ spotify:
   enabled: true
   worker: "https://pritam-spotify.pritamkumarravi38.workers.dev/now"
 
-hero:
-  hello: >-
-    hey, I'm pritam. i'm into <strong>inference engineering</strong>,
-    <strong>ML systems</strong>, and <strong>GPU performance</strong>.
-  machinery: >-
-    mostly interested in understanding the machinery behind modern
-    intelligence: how models run, how inference systems work, and how to
-    make them <strong>faster and more efficient</strong>.
-  enjoy: >-
-    i enjoy taking <strong>complex systems apart</strong>, building
-    simplified versions from scratch, and understanding how things work
-    under the hood.
+# The homepage headline.
+headline: I work on post-training and RL for language models, and learn in public.
+
+# One line under the headline, followed by an email link. Delete it once it
+# stops being true and the line disappears.
+seeking: I am looking for an internship working on hard, high-impact problems.
+
+# Lines the homepage policy can say. `weight` is its starting preference
+# (higher is likelier) and `first` marks the line shown when the page opens.
+# Their order sets where each one sits in the northern lights.
+policy:
+  - {say: I want to climb Everest one day., weight: 0.6}
+  - {say: I go running., weight: 0}
+  - {say: ML infra is my second subject., weight: 0.5}
+  - {say: I read a lot., weight: 0.1}
+  - {say: "I want to work on hard, high-impact problems.", weight: 1}
+  - {say: I mostly work on post-training., weight: 1.3}
+  - {say: I want to see the northern lights in Norway., weight: 0.9, first: true}
+  - {say: "I meditate, and I keep a journal.", weight: 0.2}
+  - {say: I work on reinforcement learning for language models., weight: 1.2}
+  - {say: "Right now, I am working on piano RL.", weight: 1.2}
+  - {say: I play cricket., weight: 0.1}
+  - {say: "I love mountains, valleys and meadows.", weight: 0.4}
+  - {say: I like building things to see how they work., weight: 0.5}

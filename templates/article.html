@@ -1,36 +1,59 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="article-shell shell">
-  <header class="article-head">
-    <p class="crumb"><a href="/" aria-label="home">~</a> / <a href="/writing/">writing</a> / {{ post.slug }}</p>
-    <p class="article-meta">
-      <span class="entry-cat">{{ post.category | default("note") | lower }}</span>
-      <span class="dim">/</span>
-      {% if post.date %}<time datetime="{{ post.date }}">{{ post.date | fmt_date }}</time>{% endif %}
-      <span class="dim">/</span>
-      <span>{{ post.read_minutes }} min read</span>
-      {% if post.tags %}<span class="article-tags">{% for t in post.tags %}<span class="tag">#{{ t }}</span>{% endfor %}</span>{% endif %}
-    </p>
+<article class="article">
+  <header class="article-head" id="top">
     <h1 class="article-title">{{ post.title }}</h1>
-    {% if post.summary %}<p class="article-summary">{{ post.summary }}</p>{% endif %}
+    <p class="article-byline">
+      {% for author in post.authors %}{% if not loop.first %}{{ " and " if loop.last else ", " }}{% endif %}{% if author == site.name %}<a href="{{ site.social.x }}">{{ author }}</a>{% else %}{{ author }}{% endif %}{% endfor %}
+
+    </p>
+    <p class="article-date">
+      {% if post.date %}<time datetime="{{ post.date }}">{{ post.date | fmt_date }}</time>{% endif %}
+      {% if post.updated %}<span class="article-updated">, updated <time datetime="{{ post.updated }}">{{ post.updated | fmt_date }}</time></span>{% endif %}
+    </p>
   </header>
 
-  <div class="article-body">
-    {% if post.toc %}
-    <details class="toc">
-      <summary class="toc-label">Contents</summary>
-      {{ post.toc | safe }}
-    </details>
-    {% endif %}
-    <article class="prose">
-      {{ post.html | safe }}
-    </article>
-  </div>
-</div>
+  {% if post.cover %}
+  <figure class="cover">
+    <img src="{{ post.cover }}" alt="{{ post.meta.get('cover_alt', '') }}">
+    {% if post.meta.get("cover_caption") %}<figcaption>{{ post.meta.cover_caption }}</figcaption>{% endif %}
+  </figure>
+  {% endif %}
 
-<nav class="pager shell" aria-label="post navigation">
-  {% if prev %}<a class="pager-prev" href="{{ prev.url }}"><span aria-hidden="true">←</span> {{ prev.title }}</a>{% else %}<span></span>{% endif %}
-  {% if next %}<a class="pager-next" href="{{ next.url }}">{{ next.title }} <span aria-hidden="true">→</span></a>{% endif %}
+  <div class="article-grid">
+    {% if post.toc and post.meta.get("toc", true) %}
+    <nav class="toc" aria-label="Contents">
+      <ul><li><a href="#introduction">Introduction</a></li></ul>
+      {{ post.toc | safe }}
+      <ul><li><a href="#citation">Citation</a></li></ul>
+    </nav>
+    {% endif %}
+
+    <div class="prose" id="introduction">
+      {{ post.html | safe }}
+
+      <section class="citation" aria-labelledby="citation">
+        <h2 id="citation">Citation</h2>
+        <p>Please cite this work as:</p>
+<div class="codehilite is-wrapped"><pre><code>{{ post.authors | map("cite_author") | join("; ") }}, "{{ post.title }}",
+{{ site.url | replace("https://", "") }}, {{ post.date.strftime("%b %Y") }}. {{ site.url }}{{ post.url }}</code></pre></div>
+        <p>Or use the BibTeX citation:</p>
+<div class="codehilite" data-lang="bibtex"><pre><code>@article{ {{- post.cite_key }},
+  author = {{ "{" }}{{ post.authors | bibtex_authors }}{{ "}" }},
+  title = {{ "{" }}{{ post.title }}{{ "}" }},
+  journal = {{ "{" }}{{ site.url | replace("https://", "") }}{{ "}" }},
+  year = {{ "{" }}{{ post.year }}{{ "}" }},
+  url = {{ "{" }}{{ site.url }}{{ post.url }}{{ "}" }}
+}</code></pre></div>
+      </section>
+    </div>
+  </div>
+</article>
+
+<nav class="pager column" aria-label="More writing">
+  {% if next %}<a class="pager-link" href="{{ next.url }}" rel="prev"><span class="pager-label">Older</span>{{ next.title }}</a>{% else %}<span></span>{% endif %}
+  <a class="pager-top" href="#top">Back to top</a>
+  {% if prev %}<a class="pager-link pager-newer" href="{{ prev.url }}" rel="next"><span class="pager-label">Newer</span>{{ prev.title }}</a>{% else %}<span></span>{% endif %}
 </nav>
 {% endblock %}

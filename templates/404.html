@@ -1,15 +1,11 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="shell lost">
-  <h1 class="page-title">404</h1>
-  <p class="page-sub">This page doesn't exist, moved, or crossed the event horizon.</p>
-  <p class="lost-links">
-    <a href="/">← home</a>
-    <span class="dim">/</span>
-    <a href="/projects/">projects</a>
-    <span class="dim">/</span>
-    <a href="/writing/">writing</a>
-  </p>
-</section>
+<div class="column">
+  <header class="page-head">
+    <h1 class="page-title">Page not found</h1>
+    <p class="page-sub">Nothing lives at this address. It may have moved, or the link may be mistyped.</p>
+  </header>
+  <p class="lost-links">Try the <a href="/">home page</a>, <a href="/writing/">writing</a> or <a href="/projects/">projects</a>.</p>
+</div>
 {% endblock %}

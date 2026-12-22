@@ -1,101 +1,105 @@
 #!/usr/bin/env python3
-"""Render the social preview from the homepage copy and ASCII artwork.
+"""Render the social preview: the homepage headline over its northern lights.
 
     uv run --locked tools/og_image.py
 """
 
-from html.parser import HTMLParser
+from io import BytesIO
+from math import cos, exp, floor, sin
 from pathlib import Path
-import textwrap
 
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-FONTS = ROOT / "tools" / "sources" / "fonts"
-OUT = ROOT / "static" / "assets" / "branding" / "og-homepage-v2.png"
+SERIF = ROOT / "static" / "assets" / "fonts" / "SourceSerif4-Roman.woff2"
+OUT = ROOT / "static" / "assets" / "branding" / "og-homepage-v3.png"
 W, H = 1200, 630
-VOID = (16, 16, 20)
-PRIMARY = (230, 225, 214)
-SECONDARY = (146, 144, 154)
-LAVENDER = (180, 163, 230)
-BORDER = (52, 49, 61)
+MARGIN = 80
+RAYS = 150
+REST = 0.55
+PAPER = (17, 20, 27)
+INK = (230, 232, 236)
+LOW = (143, 221, 185)
+MID = (95, 168, 184)
+HIGH = (140, 123, 208)
 
 
-def font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONTS / name), size)
+def serif(size: int, weight: int) -> ImageFont.FreeTypeFont:
+    font = TTFont(SERIF)
+    font.flavor = None  # Pillow reads TTF, not WOFF2
+    data = BytesIO()
+    font.save(data)
+    data.seek(0)
+    face = ImageFont.truetype(data, size)
+    values = {b"Optical Size": min(60, size), b"Weight": weight}
+    face.set_variation_by_axes([values[axis["name"]] for axis in face.get_variation_axes()])
+    return face
 
 
-class HomepageText(HTMLParser):
-    """Keep text and the homepage's accent colors when reading its HTML."""
-
-    def __init__(self):
-        super().__init__()
-        self.parts = []
-        self.color = PRIMARY
-
-    def handle_starttag(self, tag, attrs):
-        style = dict(attrs).get("class", "")
-        self.color = {"aa-hi": LAVENDER, "aa-lo": SECONDARY}.get(style, PRIMARY)
-
-    def handle_endtag(self, tag):
-        self.color = PRIMARY
-
-    def handle_data(self, data):
-        self.parts.append((data, self.color))
+def wrap(draw, text, font, width):
+    lines = [""]
+    for word in text.split():
+        trial = f"{lines[-1]} {word}".strip()
+        if draw.textlength(trial, font=font) > width:
+            lines.append(word)
+        else:
+            lines[-1] = trial
+    return lines
 
 
-def plain_text(html):
-    parser = HomepageText()
-    parser.feed(html)
-    return " ".join("".join(text for text, _ in parser.parts).split())
+def mix(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def curtain(t):
+    """Colour and strength at height t (0 bottom, 1 top): .ray in main.css."""
+    stops = [(0, LOW, 0), (0.07, LOW, 1), (0.32, MID, 1), (0.62, HIGH, 1), (1, HIGH, 0)]
+    for (a, c1, s1), (b, c2, s2) in zip(stops, stops[1:]):
+        if t <= b:
+            k = (t - a) / (b - a)
+            return mix(c1, c2, k), s1 + (s2 - s1) * k
+    return HIGH, 0
+
+
+def draw_rays(img, arms, base, height):
+    """The same curtain as static/js/policy.js, at rest and edge to edge."""
+    total = sum(exp(a["weight"]) for a in arms)
+    p = [exp(a["weight"]) / total for a in arms]
+    lit = next(i for i, a in enumerate(arms) if a.get("first"))
+    per = RAYS / len(p)
+    pixels = img.load()
+    for px in range(W):
+        i = px / W * RAYS
+        at = (i + 0.5) / per - 0.5
+        a = floor(at)
+        t = (at - a) ** 2 * (3 - 2 * (at - a))
+        v = p[max(0, a)] * (1 - t) + p[min(len(p) - 1, a + 1)] * t
+        x = i / RAYS
+        tall = (0.2 + 0.68 * (v / max(p)) ** 0.8) * (0.88 + 0.12 * sin(i * 1.3) * cos(i * 0.47))
+        hang = (6 + 3.5 * sin(x * 11) + 2.5 * sin(x * 23 + 1)) / 100
+        grain = 0.72 + 0.28 * sin(i * 0.9) * sin(i * 0.37 + 2)
+        near = exp(-((at - lit) ** 2) * 2.2)
+        strength = grain * (REST + (1 - REST) * near)
+        ray = round(height * tall)
+        foot = base - round(height * hang)
+        for y in range(ray):
+            colour, alpha = curtain(y / ray)
+            pixels[px, foot - y] = mix(PAPER, colour, alpha * strength)
 
 
 def main() -> None:
-    site = yaml.safe_load((ROOT / "data/site.yaml").read_text())
-    img = Image.new("RGB", (W, H), VOID)
+    site = yaml.safe_load((ROOT / "data/site.yaml").read_text(encoding="utf-8"))
+    img = Image.new("RGB", (W, H), PAPER)
     draw = ImageDraw.Draw(img)
-    serif = font("InstrumentSerif-Regular.ttf", 48)
-    mono = font("IBMPlexMono-Regular.ttf", 17)
-    x = 48
-    for text, color in [("pr", PRIMARY), ("λ", LAVENDER), ("tam", PRIMARY)]:
-        word_font = font("JetBrainsMono-Medium.ttf", 41) if text == "λ" else serif
-        draw.text((x, 17), text, font=word_font, fill=color)
-        x += draw.textlength(text, font=word_font)
-    draw.text((x + 22, 40), site["name"].lower(), font=mono, fill=SECONDARY)
-    draw.text((850, 40), "about  projects  writing", font=font("IBMPlexMono-Regular.ttf", 14), fill=SECONDARY)
-    draw.line((0, 84, W, 84), fill=BORDER)
-
-    # Use the exact desktop character composition instead of a different portrait.
-    source = (ROOT / "templates/partials/shanks-ascii.html").read_text()
-    parser = HomepageText()
-    parser.feed(source.split("{% raw %}", 1)[1].split("{% endraw %}", 1)[0])
-    art_font = font("IBMPlexMono-Regular.ttf", 8)
-    advance = draw.textlength("M", font=art_font)
-    x, y = 785, 110
-    for text, color in parser.parts:
-        for char in text:
-            if char == "\n":
-                x, y = 785, y + 6.6
-            else:
-                draw.text((x, y), char, font=art_font, fill=color)
-                x += advance
-    draw.text((850, 588), "// shanks.asc · utf-8", font=font("IBMPlexMono-Regular.ttf", 12), fill=SECONDARY)
-
-    hello = font("IBMPlexMono-Medium.ttf", 23)
-    body = font("IBMPlexMono-Regular.ttf", 19)
-    draw.text((48, 206), ">", font=hello, fill=LAVENDER)
-    y = 206
-    for line in textwrap.wrap(plain_text(site["hero"]["hello"]), width=44):
-        draw.text((76, y), line, font=hello, fill=PRIMARY)
-        y += 37
-    y += 25
-    for key in ("machinery", "enjoy"):
-        for line in textwrap.wrap(plain_text(site["hero"][key]), width=54):
-            draw.text((48, y), line, font=body, fill=SECONDARY)
-            y += 31
-        y += 23
-    draw.text((48, 583), "GitHub   X   LinkedIn   Email", font=mono, fill=SECONDARY)
+    draw.text((MARGIN, 64), site["name"], font=serif(34, 600), fill=INK)
+    headline = serif(62, 400)
+    y = 150
+    for line in wrap(draw, site["headline"], headline, 960):
+        draw.text((MARGIN, y), line, font=headline, fill=INK)
+        y += 80
+    draw_rays(img, site["policy"], H - 24, 300)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     img.save(OUT, optimize=True)
     print(f"wrote {OUT} ({OUT.stat().st_size / 1024:.0f} KB)")

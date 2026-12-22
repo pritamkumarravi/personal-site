@@ -1,26 +1,34 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-head shell">
-  <p class="crumb"><a href="/" aria-label="home">~</a> / <a href="/projects/">projects</a> / {{ project.slug }}</p>
-  <h1 class="page-title">{{ project.title }}</h1>
-  <p class="page-sub">{{ project.tagline }}</p>
-  <dl class="spec-row">
-    <div><dt>YEAR</dt><dd>{{ project.year }}</dd></div>
-    {% if project.stack %}<div><dt>STACK</dt><dd>{{ project.stack | join(" · ") | lower }}</dd></div>{% endif %}
-    <div><dt>STATUS</dt><dd class="ok">{{ project.status | default("active") | upper }}</dd></div>
-    {% if project.repo %}<div><dt>SOURCE</dt><dd><a href="{{ project.repo }}" rel="noopener noreferrer" target="_blank">REPOSITORY ↗</a></dd></div>{% endif %}
-  </dl>
-</section>
+<article class="article">
+  <header class="article-head">
+    <h1 class="article-title">{{ project.title }}</h1>
+    <p class="article-deck">{{ project.tagline }}</p>
+    <dl class="facts">
+      <div><dt>Year</dt><dd>{{ project.year }}</dd></div>
+      {% if project.stack %}<div><dt>Built with</dt><dd>{{ project.stack | join(", ") }}</dd></div>{% endif %}
+      <div><dt>Status</dt><dd>{{ {"wip": "In progress", "active": "Active", "stable": "Stable"}.get(project.status, project.status | default("Active")) }}</dd></div>
+      {% if project.repo %}<div><dt>Source</dt><dd><a href="{{ project.repo }}">Repository</a></dd></div>{% endif %}
+    </dl>
+  </header>
 
-<div class="shell">
-  <article class="prose">
-    {{ project.html | safe }}
-  </article>
-</div>
+  <div class="article-grid">
+    <div class="prose">
+      {% set result = project.meta.get("homepage_result") %}
+      {% if result %}
+      <div class="result">
+        <p class="result-figure">{{ result.metric }}</p>
+        <p class="result-context">{{ result.context }}. <a href="{{ result.source }}">See the data</a></p>
+      </div>
+      {% endif %}
+      {{ project.html | safe }}
+    </div>
+  </div>
+</article>
 
-<nav class="pager shell" aria-label="project navigation">
-  {% if prev %}<a class="pager-prev" href="{{ prev.url }}"><span aria-hidden="true">←</span> {{ prev.title }}</a>{% else %}<span></span>{% endif %}
-  {% if next %}<a class="pager-next" href="{{ next.url }}">{{ next.title }} <span aria-hidden="true">→</span></a>{% endif %}
+<nav class="pager column" aria-label="More projects">
+  {% if prev %}<a class="pager-link" href="{{ prev.url }}" rel="prev"><span class="pager-label">Previous</span>{{ prev.title }}</a>{% else %}<span></span>{% endif %}
+  {% if next %}<a class="pager-link pager-newer" href="{{ next.url }}" rel="next"><span class="pager-label">Next</span>{{ next.title }}</a>{% endif %}
 </nav>
 {% endblock %}

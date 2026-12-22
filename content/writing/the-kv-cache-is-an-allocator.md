@@ -4,6 +4,7 @@ date: 2026-09-14
 category: systems
 tags: [inference, kv-cache, memory]
 summary: Autoregressive inference spends most of its intelligence not on matrix multiplication but on remembering. A first-principles look at why the KV cache behaves like a memory allocator — and why that framing explains almost everything about serving performance.
+short: Why serving a model is mostly a memory problem.
 ---
 
 Every conversation with a language model is a memory problem in disguise.
@@ -16,8 +17,10 @@ being mysterious.
 ## what the cache actually holds
 
 For every generated sequence, per layer, per attention head, the cache
-stores two tensors: the keys and the values computed for every token so far.
+stores two tensors: the keys and the values computed for every token so far.[^gqa]
 The arithmetic is unforgiving:
+
+[^gqa]: Under grouped-query attention several query heads share one KV head, so the count that matters is `n_kv_heads`, not the number of attention heads.
 
 ```python
 bytes_per_token = (
@@ -67,6 +70,14 @@ paged KV caches is to do what operating systems did decades ago: split the
 cache into fixed-size blocks, keep a per-sequence page table, and accept a
 small indirection cost in exchange for near-zero external fragmentation.
 
+<figure class="figure wide">
+<div class="pages" role="img" aria-label="GPU memory as a row of sixteen fixed-size pages. Three sequences own pages scattered along the row, and four pages are free.">
+<div class="pages-row"><i class="a"></i><i class="a"></i><i class="b"></i><i class="a"></i><i class="free"></i><i class="b"></i><i class="c"></i><i class="c"></i><i class="a"></i><i class="free"></i><i class="b"></i><i class="c"></i><i class="free"></i><i class="a"></i><i class="b"></i><i class="free"></i></div>
+<div class="pages-key"><span><i class="a"></i>Sequence A</span><span><i class="b"></i>Sequence B</span><span><i class="c"></i>Sequence C</span><span><i class="free"></i>Free page</span></div>
+</div>
+<figcaption>Paged KV memory. Pages are fixed-size, owned by any sequence, and never need to be contiguous.</figcaption>
+</figure>
+
 ## sharing is the multiplier
 
 The second big lever falls out of the same framing. If many requests begin
@@ -85,9 +96,8 @@ subscriber, and stored once. The allocator grew reference counting.
 - Every classic allocator idea — paging, coalescing, reference counting,
   copy-on-write — has already been re-invented inside inference engines.
   Reading OS literature is directly transferable.
-- The path to understanding this was rebuilding a minimal version — the
-  [project page](/projects/mini-sglang/) has the notes. The mechanism is
-  small; the design space around it is not.
+- The path to understanding this was rebuilding a minimal version. The
+  mechanism is small; the design space around it is not.
 
 The abstractions hold until you multiply out the cache size for a real
 model at a real context length. Then they don't, and the systems work begins.

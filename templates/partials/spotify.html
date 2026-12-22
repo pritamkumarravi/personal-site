@@ -1,10 +1,3 @@
 {% if site.spotify.enabled and site.spotify.worker %}
-<section class="spotify" aria-label="now playing on spotify">
-  <div class="now" data-now="{{ site.spotify.worker }}">
-    <p class="now__label"><span class="now__state">spotify // now playing</span></p>
-    <div class="now__content">Playback updates when this card is visible.</div>
-    <noscript><p>Playback updates require JavaScript.</p></noscript>
-    <span class="now__announcement" aria-live="polite" aria-atomic="true"></span>
-  </div>
-</section>
+<p class="now" data-now="{{ site.spotify.worker }}" aria-live="polite" hidden></p>
 {% endif %}

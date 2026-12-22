@@ -25,7 +25,7 @@ preview builds in a temporary directory. The production build writes to
 | --- | --- |
 | `content/` | Markdown pages, projects, and posts |
 | `data/site.yaml` | Site identity, homepage copy, social links, and Spotify endpoint |
-| `templates/` | Jinja layouts, article and project pages, and the ASCII hero |
+| `templates/` | Jinja layouts, article and project pages, and the shared list rows |
 | `static/` | CSS, JavaScript, and public assets copied into the build |
 | `build.py`, `lib/` | Build entry point and content rendering |
 | `tools/` | Build checks, artwork generators, and Spotify authorization |
@@ -34,13 +34,28 @@ preview builds in a temporary directory. The production build writes to
 
 ## Edit content and artwork
 
-Add posts to `content/writing/` with `title`, `date`, `category`, `tags`, and
-`summary` frontmatter. Use `draft: true` to keep a post out of the public build.
-The writing archive, RSS feed, and sitemap are generated during the build.
+Add posts to `content/writing/` with `title`, `date` and `summary` frontmatter.
+Optional fields: `authors` (a list; defaults to the site owner), `updated`,
+`math: true` (renders `$…$` and `$$…$$` with KaTeX), `toc: false` (hides the
+contents sidebar) and `draft: true` (keeps a post out of the public build).
+`cover`, `cover_alt` and `cover_caption` put a picture under the title, which is
+also used when the post is shared. Footnotes become margin notes on wide screens and endnotes on narrow ones; an
+image alone on a line becomes a figure captioned by its title, and `{.wide}`
+lets it break out of the text column. Every post ends with a generated
+citation. `content/writing/writing-guide.md` is a draft that shows each
+feature: preview it with `--drafts`. The writing archive, RSS feed, and
+sitemap are generated during the build.
 
 Add projects to `content/projects/`. Use `priority` to order them and
 `featured: true` to include them on the homepage. Set `repo` to a public
 source URL to show a link on the project detail page.
+
+`short` is the one-line description used on the homepage, for posts and
+projects alike. The homepage headline and the lines its small policy can say
+are in `data/site.yaml`; the policy itself is `static/js/policy.js`.
+
+Source Serif 4 (`static/assets/fonts/SourceSerif4-*.woff2`) is the Latin subset
+served by Google Fonts, under the SIL Open Font License.
 
 Regenerate the public artwork and fonts when their inputs change:
 
